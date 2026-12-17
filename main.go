@@ -63,20 +63,7 @@ func main() {
 			Message: "请求成功！",
 		}
 
-		data, err := json.Marshal(resData)
-
-		if err != nil {
-			http.Error(w, "课程数据编码失败", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-
-		_, err = w.Write(data)
-
-		if err != nil {
-			log.Println("响应写入失败：", err)
-		}
+		writeJSON(w, http.StatusOK, resData)
 	})
 
 	mux.HandleFunc("GET /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -99,20 +86,7 @@ func main() {
 			Message: "请求成功！",
 		}
 
-		data, err := json.Marshal(resData)
-
-		if err != nil {
-			http.Error(w, "课程数据编码失败", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-
-		_, err = w.Write(data)
-
-		if err != nil {
-			log.Println("响应写入失败：", err)
-		}
+		writeJSON(w, http.StatusOK, resData)
 
 	})
 
@@ -157,22 +131,10 @@ func main() {
 			Message: "课程创建成功！",
 		}
 
-		data, err := json.Marshal(resData)
-		if err != nil {
-			http.Error(w, "课程数据编码失败", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-
-		w.WriteHeader(http.StatusCreated)
-
-		_, err = w.Write(data)
-		if err != nil {
-			log.Println("响应写入失败：", err)
-		}
+		writeJSON(w, http.StatusCreated, resData)
 	})
 
+	// 修改课程名称
 	mux.HandleFunc("PATCH /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 
@@ -217,24 +179,10 @@ func main() {
 			Message: "修改成功",
 		}
 
-		data, err := json.Marshal(resData)
-
-		if err != nil {
-			http.Error(w, "课程数据编码失败", http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-
-		w.WriteHeader(200)
-
-		_, err = w.Write(data)
-
-		if err != nil {
-			log.Println("响应写入失败", err)
-		}
+		writeJSON(w, http.StatusOK, resData)
 	})
 
+	// 删除课程
 	mux.HandleFunc("DELETE /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
 
 		id := r.PathValue("id")
@@ -255,11 +203,13 @@ func main() {
 		}
 
 		courses = remaining
-
+		// 204 不允许写入响应体
+		// writeJSON(w, http.StatusNoContent, nil)
 		w.WriteHeader(http.StatusNoContent)
 
 	})
 
+	// 修改课程完成状态
 	mux.HandleFunc("PATCH /courses/{id}/completed", func(w http.ResponseWriter, r *http.Request) {
 
 		id := r.PathValue("id")
@@ -302,23 +252,7 @@ func main() {
 			Data:    *c,
 			Message: "修改成功",
 		}
-
-		data, err := json.Marshal(resData)
-
-		if err != nil {
-			http.Error(w, "编码失败", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-
-		w.WriteHeader(http.StatusOK)
-
-		_, err = w.Write(data)
-
-		if err != nil {
-			log.Println("响应写入失败：", err)
-		}
-
+		writeJSON(w, http.StatusOK, resData)
 	})
 
 	fmt.Println("准备启动服务：http://localhost:8080")
