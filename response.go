@@ -18,6 +18,12 @@ type FindCourseResData struct {
 	Message string `json:"message"`
 }
 
+type ErrorResponse struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+	Data    any    `json:"data"`
+}
+
 // any 可以接收不同类型的值，因此你既可以传列表响应 ResData，也可以传详情响应 FindCourseResData。
 // 但 any 不保证数据一定能编码成 JSON，所以仍然需要检查 json.Marshal 的错误。
 func writeJSON(w http.ResponseWriter, statusCode int, value any) {
@@ -34,4 +40,13 @@ func writeJSON(w http.ResponseWriter, statusCode int, value any) {
 	if err != nil {
 		log.Println("响应写入失败", err)
 	}
+}
+
+func writeError(w http.ResponseWriter, statusCode int, message string) {
+	resData := ErrorResponse{
+		Code:    statusCode,
+		Message: message,
+		Data:    nil,
+	}
+	writeJSON(w, statusCode, resData)
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -76,7 +77,7 @@ func main() {
 		course, found := findCourseByID(courses, id)
 
 		if !found {
-			http.Error(w, "课程不存在", http.StatusNotFound)
+			writeError(w, http.StatusNotFound, "课程不存在")
 			return
 		}
 
@@ -103,13 +104,13 @@ func main() {
 		err := decoder.Decode(&req)
 
 		if err != nil {
-			http.Error(w, "请求体必须是合法的课程 JSON", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "请求体必须是合法的课程 JSON")
 			return
 		}
 		// 2. 校验课程名称
 		name := strings.TrimSpace(req.Name)
 		if name == "" {
-			http.Error(w, "课程名称不能为空", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "课程名称不能为空")
 			return
 		}
 		// 3. 修改共享数据前先加锁
@@ -139,7 +140,7 @@ func main() {
 		id := r.PathValue("id")
 
 		if id == "" {
-			http.Error(w, "id错误", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "id错误")
 			return
 		}
 
@@ -150,14 +151,14 @@ func main() {
 		err := Decoder.Decode(&req)
 
 		if err != nil {
-			http.Error(w, "解码失败", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "解码失败")
 			return
 		}
 
 		name := strings.TrimSpace(req.Name)
 
 		if name == "" {
-			http.Error(w, "课程名称不能为空", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "课程名称不能为空")
 			return
 		}
 
@@ -167,7 +168,7 @@ func main() {
 		currentCourse := findCoursePointerByID(courses, id)
 
 		if currentCourse == nil {
-			http.Error(w, "课程不存在", http.StatusNotFound)
+			writeError(w, http.StatusNotFound, "课程不存在")
 			return
 		}
 
@@ -188,7 +189,7 @@ func main() {
 		id := r.PathValue("id")
 
 		if id == "" {
-			http.Error(w, "id错误或不能为空", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "id错误或不能为空")
 			return
 		}
 
@@ -198,7 +199,7 @@ func main() {
 		remaining, deleted := deleteCourseByID(courses, id)
 
 		if !deleted {
-			http.Error(w, "课程不存在", http.StatusNotFound)
+			writeError(w, http.StatusNotFound, "课程不存在")
 			return
 		}
 
@@ -222,16 +223,16 @@ func main() {
 		err := decoder.Decode(&req)
 
 		if err != nil {
-			http.Error(w, "请求数据格式错误", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "请求数据格式错误")
 			return
 		}
 
 		if req.Completed == nil {
-			http.Error(w, "必须提供完成状态", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "必须提供完成状态")
 			return
 		}
 		if id == "" {
-			http.Error(w, "id不存在或者错误", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "id不存在或者错误")
 			return
 		}
 
@@ -241,7 +242,7 @@ func main() {
 		c := findCoursePointerByID(courses, id)
 
 		if c == nil {
-			http.Error(w, "课程不存在！", http.StatusNotFound)
+			writeError(w, http.StatusNotFound, "课程不存在")
 			return
 		}
 		// (*c).Completed
@@ -256,9 +257,17 @@ func main() {
 	})
 
 	fmt.Println("准备启动服务：http://localhost:8080")
-	err := http.ListenAndServe("localhost:8080", mux)
+	listener, err := net.Listen("tcp", "localhost:8080")
 	if err != nil {
-		log.Fatal("服务启动失败：", err)
+		log.Fatal("端口监听失败：", err)
+	}
+
+	log.Println("服务启动成功：http://localhost:8080")
+
+	// http.Serve 会阻塞当前 goroutine，服务运行期间不会继续往下执行。
+	err = http.Serve(listener, mux)
+	if err != nil {
+		log.Fatal("服务运行失败：", err)
 	}
 }
 
