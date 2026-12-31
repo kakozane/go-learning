@@ -34,6 +34,7 @@ func findCourseByName(courses []Course, name string) (Course, bool) {
 	return Course{}, false
 }
 
+// 通过指针查找课程
 func findCoursePointerByID(courses []Course, id string) *Course {
 	for i := range courses {
 		if courses[i].ID == id {

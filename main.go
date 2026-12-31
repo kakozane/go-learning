@@ -1,14 +1,10 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
-	"strconv"
-	"strings"
-	"sync"
 )
 
 type Task struct {
@@ -40,223 +36,38 @@ func main() {
 		},
 	}
 
-	nextID := 4
-	var coursesMu sync.Mutex
+	// nextID := 4
+	// var coursesMu sync.Mutex
+	// 为什么没有初始化 coursesMu？
+	//因为 sync.Mutex 的零值就是一把可以直接使用的未加锁的互斥锁，不需要额外初始化。
+	h := &CourseHandler{
+		courses: courses,
+		nextID:  4,
+	}
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /courses", func(w http.ResponseWriter, r *http.Request) {
-		// 取得锁，其他使用同一把锁的请求需要等待。
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-		keyword := strings.TrimSpace(r.URL.Query().Get("keyword"))
-		filteredCourses := make([]Course, 0)
-		// 把返回的切片重新赋值给 filteredCourses，这样它的长度等信息才会更新。这个和你之前写的添加课程一样：
-		for _, course := range courses {
-			if strings.Contains(course.Name, keyword) {
-				filteredCourses = append(filteredCourses, course)
-			}
-		}
+	// h.listCourses   // 传递方法
+	// h.listCourses() // 立即调用方法，这里还会缺少参数
+	mux.HandleFunc("GET /courses", h.listCourses)
 
-		resData := Response[[]Course]{
-			Code:    200,
-			Data:    filteredCourses,
-			Message: "请求成功！",
-		}
+	// 查询课程详情
+	mux.HandleFunc("GET /courses/{id}", h.getCourse)
 
-		writeJSON(w, http.StatusOK, resData)
-	})
-
-	mux.HandleFunc("GET /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
-		// 取得锁，其他使用同一把锁的请求需要等待。
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-		// 处理获取特定课程的逻辑
-		id := r.PathValue("id")
-
-		course, found := findCourseByID(courses, id)
-
-		if !found {
-			writeError(w, http.StatusNotFound, "课程不存在")
-			return
-		}
-
-		resData := Response[Course]{
-			Code:    200,
-			Data:    course,
-			Message: "请求成功！",
-		}
-
-		writeJSON(w, http.StatusOK, resData)
-
-	})
-
-	mux.HandleFunc("POST /courses", func(w http.ResponseWriter, r *http.Request) {
-		// 1. 将请求体中的 JSON 解码到 req
-
-		// var req CreateCourseRequest
-
-		req := CreateCourseRequest{}
-
-		// err := json.NewDecoder(r.Body).Decode(&req)
-		// 用变量保存这个解码器
-		decoder := json.NewDecoder(r.Body)
-		err := decoder.Decode(&req)
-
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "请求体必须是合法的课程 JSON")
-			return
-		}
-		// 2. 校验课程名称
-		name := strings.TrimSpace(req.Name)
-		if name == "" {
-			writeError(w, http.StatusBadRequest, "课程名称不能为空")
-			return
-		}
-		// 3. 修改共享数据前先加锁
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-
-		course := Course{
-			ID:        strconv.Itoa(nextID),
-			Name:      name,
-			Completed: false,
-		}
-
-		courses = append(courses, course)
-		nextID++
-		// 4. 返回新增的课程
-		resData := Response[Course]{
-			Code:    201,
-			Data:    course,
-			Message: "课程创建成功！",
-		}
-
-		writeJSON(w, http.StatusCreated, resData)
-	})
+	// 新增课程
+	mux.HandleFunc("POST /courses", h.createCourse)
 
 	// 修改课程名称
-	mux.HandleFunc("PATCH /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-
-		if id == "" {
-			writeError(w, http.StatusBadRequest, "id错误")
-			return
-		}
-
-		var req Course
-
-		Decoder := json.NewDecoder(r.Body)
-
-		err := Decoder.Decode(&req)
-
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "解码失败")
-			return
-		}
-
-		name := strings.TrimSpace(req.Name)
-
-		if name == "" {
-			writeError(w, http.StatusBadRequest, "课程名称不能为空")
-			return
-		}
-
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-
-		currentCourse := findCoursePointerByID(courses, id)
-
-		if currentCourse == nil {
-			writeError(w, http.StatusNotFound, "课程不存在")
-			return
-		}
-
-		currentCourse.Name = name
-
-		resData := Response[Course]{
-			Code:    200,
-			Data:    *currentCourse,
-			Message: "修改成功",
-		}
-
-		writeJSON(w, http.StatusOK, resData)
-	})
+	mux.HandleFunc("PATCH /courses/{id}", h.updateCourse)
 
 	// 删除课程
-	mux.HandleFunc("DELETE /courses/{id}", func(w http.ResponseWriter, r *http.Request) {
-
-		id := r.PathValue("id")
-
-		if id == "" {
-			writeError(w, http.StatusBadRequest, "id错误或不能为空")
-			return
-		}
-
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-
-		remaining, deleted := deleteCourseByID(courses, id)
-
-		if !deleted {
-			writeError(w, http.StatusNotFound, "课程不存在")
-			return
-		}
-
-		courses = remaining
-		// 204 不允许写入响应体
-		// writeJSON(w, http.StatusNoContent, nil)
-		w.WriteHeader(http.StatusNoContent)
-
-	})
+	mux.HandleFunc("DELETE /courses/{id}", h.deleteCourse)
 
 	// 修改课程完成状态
-	mux.HandleFunc("PATCH /courses/{id}/completed", func(w http.ResponseWriter, r *http.Request) {
-
-		id := r.PathValue("id")
-
-		// var course Course
-		req := UpdateCourseCompletedRequest{}
-
-		decoder := json.NewDecoder(r.Body)
-
-		err := decoder.Decode(&req)
-
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "请求数据格式错误")
-			return
-		}
-
-		if req.Completed == nil {
-			writeError(w, http.StatusBadRequest, "必须提供完成状态")
-			return
-		}
-		if id == "" {
-			writeError(w, http.StatusBadRequest, "id不存在或者错误")
-			return
-		}
-
-		coursesMu.Lock()
-		defer coursesMu.Unlock()
-
-		c := findCoursePointerByID(courses, id)
-
-		if c == nil {
-			writeError(w, http.StatusNotFound, "课程不存在")
-			return
-		}
-		// (*c).Completed
-		c.Completed = *req.Completed
-
-		resData := Response[Course]{
-			Code:    200,
-			Data:    *c,
-			Message: "修改成功",
-		}
-		writeJSON(w, http.StatusOK, resData)
-	})
+	mux.HandleFunc("PATCH /courses/{id}/completed", h.updateCompleted)
 
 	fmt.Println("准备启动服务：http://localhost:8080")
+
 	listener, err := net.Listen("tcp", "localhost:8080")
 	if err != nil {
 		log.Fatal("端口监听失败：", err)
