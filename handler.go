@@ -6,11 +6,13 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	course "github.com/kakozane/go-learning/course"
 )
 
 // 这里字段使用小写，因为目前只需要在同一个包内访问。
 type CourseHandler struct {
-	courses   []Course
+	courses   []course.Course
 	nextID    int
 	coursesMu sync.Mutex
 }
@@ -22,7 +24,7 @@ func (h *CourseHandler) listCourses(w http.ResponseWriter, r *http.Request) {
 	h.coursesMu.Lock()
 	defer h.coursesMu.Unlock()
 
-	filteredCourses := make([]Course, 0)
+	filteredCourses := make([]course.Course, 0)
 
 	for _, course := range h.courses {
 		if strings.Contains(course.Name, keyword) {
@@ -30,7 +32,7 @@ func (h *CourseHandler) listCourses(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	resData := Response[[]Course]{
+	resData := Response[[]course.Course]{
 		Code:    200,
 		Data:    filteredCourses,
 		Message: "课程列表获取成功！",
@@ -48,16 +50,16 @@ func (h *CourseHandler) getCourse(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 
-	course, found := findCourseByID(h.courses, id)
+	currentCourse, found := course.FindByID(h.courses, id)
 
 	if !found {
 		writeError(w, http.StatusNotFound, "课程不存在")
 		return
 	}
 
-	resData := Response[Course]{
+	resData := Response[course.Course]{
 		Code:    200,
-		Data:    course,
+		Data:    currentCourse,
 		Message: "课程详情获取成功！",
 	}
 
@@ -91,18 +93,18 @@ func (h *CourseHandler) createCourse(w http.ResponseWriter, r *http.Request) {
 	h.coursesMu.Lock()
 	defer h.coursesMu.Unlock()
 
-	course := Course{
+	currentCourse := course.Course{
 		ID:        strconv.Itoa(h.nextID),
 		Name:      name,
 		Completed: false,
 	}
 
-	h.courses = append(h.courses, course)
+	h.courses = append(h.courses, currentCourse)
 	h.nextID++
 	// 4. 返回新增的课程
-	resData := Response[Course]{
+	resData := Response[course.Course]{
 		Code:    201,
-		Data:    course,
+		Data:    currentCourse,
 		Message: "课程创建成功！",
 	}
 
@@ -113,7 +115,7 @@ func (h *CourseHandler) createCourse(w http.ResponseWriter, r *http.Request) {
 func (h *CourseHandler) updateCourse(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
-	var req Course
+	var req course.Course
 
 	if id == "" {
 		writeError(w, http.StatusBadRequest, "id错误或不能为空!")
@@ -139,7 +141,7 @@ func (h *CourseHandler) updateCourse(w http.ResponseWriter, r *http.Request) {
 	h.coursesMu.Lock()
 	defer h.coursesMu.Unlock()
 
-	currentCourse := findCoursePointerByID(h.courses, id)
+	currentCourse := course.FindPointerByID(h.courses, id)
 
 	if currentCourse == nil {
 		writeError(w, http.StatusNotFound, "课程不存在")
@@ -148,7 +150,7 @@ func (h *CourseHandler) updateCourse(w http.ResponseWriter, r *http.Request) {
 
 	currentCourse.Name = name
 
-	resData := Response[Course]{
+	resData := Response[course.Course]{
 		Code:    200,
 		Data:    *currentCourse,
 		Message: "修改课程成功！",
@@ -170,7 +172,7 @@ func (h *CourseHandler) deleteCourse(w http.ResponseWriter, r *http.Request) {
 	h.coursesMu.Lock()
 	defer h.coursesMu.Unlock()
 
-	remaining, deleted := deleteCourseByID(h.courses, id)
+	remaining, deleted := course.DeleteByID(h.courses, id)
 
 	if !deleted {
 		writeError(w, http.StatusNotFound, "课程不存在")
@@ -213,7 +215,7 @@ func (h *CourseHandler) updateCompleted(w http.ResponseWriter, r *http.Request) 
 	h.coursesMu.Lock()
 	defer h.coursesMu.Unlock()
 
-	c := findCoursePointerByID(h.courses, id)
+	c := course.FindPointerByID(h.courses, id)
 
 	if c == nil {
 		writeError(w, http.StatusNotFound, "课程不存在")
@@ -222,7 +224,7 @@ func (h *CourseHandler) updateCompleted(w http.ResponseWriter, r *http.Request) 
 	// (*c).Completed
 	c.Completed = *req.Completed
 
-	resData := Response[Course]{
+	resData := Response[course.Course]{
 		Code:    200,
 		Data:    *c,
 		Message: "修改成功",

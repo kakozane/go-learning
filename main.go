@@ -5,6 +5,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+
+	"github.com/kakozane/go-learning/course"
 )
 
 type Task struct {
@@ -18,7 +20,7 @@ type Completer interface {
 
 func main() {
 
-	courses := []Course{
+	courses := []course.Course{
 		{
 			ID:        "1",
 			Name:      "学习Go结构体",

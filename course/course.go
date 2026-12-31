@@ -1,10 +1,12 @@
-package main
+package course
 
 import (
 	"errors"
 	"strings"
 )
 
+// 首字母大写，可以被其他包访问。
+// 首字母小写，只能在当前包内访问。
 // 告诉 JSON 编码器使用什么字段名
 type Course struct {
 	ID        string `json:"id"`
@@ -12,8 +14,8 @@ type Course struct {
 	Completed bool   `json:"completed"`
 }
 
-// findCourseByID 根据课程 ID 查找课程
-func findCourseByID(courses []Course, id string) (Course, bool) {
+// FindByID 根据课程 ID 查找课程
+func FindByID(courses []Course, id string) (Course, bool) {
 	for _, course := range courses {
 		if course.ID == id {
 			// 结束
@@ -34,8 +36,8 @@ func findCourseByName(courses []Course, name string) (Course, bool) {
 	return Course{}, false
 }
 
-// 通过指针查找课程
-func findCoursePointerByID(courses []Course, id string) *Course {
+// FindPointerByID 通过 ID 查找课程并返回指向切片元素的指针。
+func FindPointerByID(courses []Course, id string) *Course {
 	for i := range courses {
 		if courses[i].ID == id {
 			return &courses[i]
@@ -62,8 +64,8 @@ func updateNameByID(courses []Course, id string, newName string) (error, int) {
 	return errors.New("课程不存在"), -1
 }
 
-// deleteCourseByID 根据课程 ID 删除课程
-func deleteCourseByID(courses []Course, id string) ([]Course, bool) {
+// DeleteByID 根据课程 ID 删除课程
+func DeleteByID(courses []Course, id string) ([]Course, bool) {
 
 	for i, course := range courses {
 		if course.ID == id {
