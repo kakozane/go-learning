@@ -14,10 +14,10 @@ type CourseHandler struct {
 }
 
 // CourseHandler
-// └── service → Service
-//               ├── courses
-//               ├── nextID
-//               └── mu
+// └── service → Service → repo → Repository
+//                                   ├── courses
+//                                   ├── nextID
+//                                   └── mu
 // Handler 通过 Service 的导出方法操作课程，不能直接访问上面的私有字段。
 
 // 新增课程

@@ -45,9 +45,21 @@ func main() {
 	// 	这里其实已经接触到了依赖注入（Dependency Injection）。
 	// 这就是最基础的依赖注入，Handler 和 Service 共享同一个 Service 实例。
 	// Handler 需要使用 Service，我们在外面创建好 Service，然后传给 Handler 使用。
-	// 创建课程 Service
-	courseService := course.NewService(courses, 4)
+	// 创建 Repository
+	// CourseHandler
+	//     │
+	//     └── service *course.Service
+	//             │
+	//             └── repo *Repository
+	//                     │
+	//                     ├── courses []Course
+	//                     ├── nextID int
+	//                     └── mu sync.Mutex
 
+	courseRepo := course.NewRepository(courses, 4)
+
+	// 创建 Service
+	courseService := course.NewService(courseRepo)
 	// 创建课程 Handler
 	h := &CourseHandler{
 		service: courseService,
