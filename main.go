@@ -42,11 +42,16 @@ func main() {
 	// var coursesMu sync.Mutex
 	// 为什么没有初始化 coursesMu？
 	//因为 sync.Mutex 的零值就是一把可以直接使用的未加锁的互斥锁，不需要额外初始化。
-	h := &CourseHandler{
-		courses: courses,
-		nextID:  4,
-	}
+	// 	这里其实已经接触到了依赖注入（Dependency Injection）。
+	// 这就是最基础的依赖注入，Handler 和 Service 共享同一个 Service 实例。
+	// Handler 需要使用 Service，我们在外面创建好 Service，然后传给 Handler 使用。
+	// 创建课程 Service
+	courseService := course.NewService(courses, 4)
 
+	// 创建课程 Handler
+	h := &CourseHandler{
+		service: courseService,
+	}
 	mux := http.NewServeMux()
 
 	// h.listCourses   // 传递方法
