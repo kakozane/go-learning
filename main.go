@@ -58,7 +58,7 @@ func main() {
 			}
 		}
 
-		resData := ResData{
+		resData := Response[[]Course]{
 			Code:    200,
 			Data:    filteredCourses,
 			Message: "请求成功！",
@@ -81,7 +81,7 @@ func main() {
 			return
 		}
 
-		resData := FindCourseResData{
+		resData := Response[Course]{
 			Code:    200,
 			Data:    course,
 			Message: "请求成功！",
@@ -126,7 +126,7 @@ func main() {
 		courses = append(courses, course)
 		nextID++
 		// 4. 返回新增的课程
-		resData := FindCourseResData{
+		resData := Response[Course]{
 			Code:    201,
 			Data:    course,
 			Message: "课程创建成功！",
@@ -174,7 +174,7 @@ func main() {
 
 		currentCourse.Name = name
 
-		resData := FindCourseResData{
+		resData := Response[Course]{
 			Code:    200,
 			Data:    *currentCourse,
 			Message: "修改成功",
@@ -248,8 +248,8 @@ func main() {
 		// (*c).Completed
 		c.Completed = *req.Completed
 
-		resData := FindCourseResData{
-			Code:    0,
+		resData := Response[Course]{
+			Code:    200,
 			Data:    *c,
 			Message: "修改成功",
 		}

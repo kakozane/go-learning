@@ -6,25 +6,31 @@ import (
 	"net/http"
 )
 
-type ResData struct {
-	Code    int      `json:"code"`
-	Data    []Course `json:"data"`
-	Message string   `json:"message"`
-}
+// type ResData struct {
+// 	Code    int      `json:"code"`
+// 	Data    []Course `json:"data"`
+// 	Message string   `json:"message"`
+// }
 
-type FindCourseResData struct {
+// type FindCourseResData struct {
+// 	Code    int    `json:"code"`
+// 	Data    Course `json:"data"`
+// 	Message string `json:"message"`
+// }
+
+// type ErrorResponse struct {
+// 	Code    int    `json:"code"`
+// 	Message string `json:"message"`
+// 	Data    any    `json:"data"`
+// }
+
+type Response[T any] struct {
 	Code    int    `json:"code"`
-	Data    Course `json:"data"`
+	Data    T      `json:"data"`
 	Message string `json:"message"`
 }
 
-type ErrorResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-	Data    any    `json:"data"`
-}
-
-// any 可以接收不同类型的值，因此你既可以传列表响应 ResData，也可以传详情响应 FindCourseResData。
+// any 可以接收不同类型的值，因此你既可以传列表响应 Response[[]Course]，也可以传详情响应 Response[Course]。
 // 但 any 不保证数据一定能编码成 JSON，所以仍然需要检查 json.Marshal 的错误。
 func writeJSON(w http.ResponseWriter, statusCode int, value any) {
 	data, err := json.Marshal(value)
@@ -43,7 +49,7 @@ func writeJSON(w http.ResponseWriter, statusCode int, value any) {
 }
 
 func writeError(w http.ResponseWriter, statusCode int, message string) {
-	resData := ErrorResponse{
+	resData := Response[any]{
 		Code:    statusCode,
 		Message: message,
 		Data:    nil,
