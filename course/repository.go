@@ -60,6 +60,11 @@ func (r *Repository) GetByID(id string) (Course, bool) {
 	return FindByID(r.courses, id)
 }
 
+// 注意这里的区别：
+// - Repository 返回 bool，告诉 Service 有没有找到课程。
+// - Service 根据 bool 判断是否需要返回业务错误。
+// - Handler 根据业务错误决定返回什么 HTTP 状态码。
+// 现在 Service 已经完全不需要直接操作切片和锁了。
 func (r *Repository) UpdateName(id string, name string) (Course, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

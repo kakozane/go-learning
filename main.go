@@ -50,7 +50,7 @@ func main() {
 	//     │
 	//     └── service *course.Service
 	//             │
-	//             └── repo *Repository
+	//             └── repo CourseRepository（当前实现为 *Repository）
 	//                     │
 	//                     ├── courses []Course
 	//                     ├── nextID int

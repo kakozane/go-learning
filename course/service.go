@@ -8,14 +8,44 @@ import (
 var ErrCourseNotFound = errors.New("课程不存在")
 var ErrCourseNameEmpty = errors.New("课程名称不能为空")
 
-// Service 处理业务规则，通过 Repository 读写课程。
-type Service struct {
-	repo *Repository
+// CourseRepository 规定了 Service 需要的六个方法。只要某个类型拥有这六个方法，并且参数和返回值类型一致，就实现了这个接口。
+type CourseRepository interface {
+	Create(name string) Course
+	List(keyword string) []Course
+	GetByID(id string) (Course, bool)
+	UpdateName(id string, name string) (Course, bool)
+	UpdateCompleted(id string, completed bool) (Course, bool)
+	Delete(id string) bool
 }
 
-// 现在 Service 持有一个 Repository 指针。
+// Service 处理业务规则，通过 CourseRepository 接口读写课程。
+type Service struct {
+	repo CourseRepository
+}
+
+// Go 会自动判断类型是否满足接口。TypeScript 中可以显式声明：
+// class Repository implements CourseRepository
+// Service 持有接口值，当前传入的具体类型是 *Repository。
 // 返回 Service 结构体指针
-func NewService(repo *Repository) *Service {
+
+// courseRepo
+//
+//	↓
+//
+// 类型为 *Repository
+//
+//	↓
+//
+// 满足 CourseRepository 接口的六个方法
+//
+//	↓
+//
+// 可以传入 NewService
+//
+//	↓
+//
+// Service 通过接口调用具体方法
+func NewService(repo CourseRepository) *Service {
 	return &Service{
 		repo: repo,
 	}
@@ -41,7 +71,7 @@ func (s *Service) Create(name string) (Course, error) {
 		return Course{}, ErrCourseNameEmpty
 	}
 	// s          // 当前 Service 实例的指针
-	// s.repo     // Service 持有的 Repository 指针
+	// s.repo     // Service 的 CourseRepository 接口字段
 	// s.repo.Create(name) // 调用 Repository 的新增方法
 	newCourse := s.repo.Create(name)
 
